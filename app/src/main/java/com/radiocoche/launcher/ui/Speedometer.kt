@@ -35,6 +35,9 @@ private val Ink = Color(0xFF160700)
 private val TickMinor = Color(0xFF1A0802)
 private val TickMajor = Color(0xFF120501)
 private val BandEdge = Color(0xFFB83A08)
+/** Disco con las luces apagadas: blanco al 90 % (gris muy tenue), algo más oscuro en los extremos. */
+private val BandDay = Color(0xFFE6E6E6)
+private val BandEdgeDay = Color(0xFFD4D4D4)
 
 /**
  * Velocímetro de la propuesta 1 (franja naranja): franja mate de 0 a 240 km/h,
@@ -45,6 +48,8 @@ fun Speedometer(speedKmh: Float, modifier: Modifier) {
     val shown = speedKmh.coerceIn(0f, MAX_SPEED)
     val animated by animateFloatAsState(shown, tween(600), label = "aguja")
     val p = Tema.p
+    // Luces encendidas: disco naranja; apagadas (o aún sin saber): blanco al 90 %.
+    val lightsOn = CarLights.on == true
     val numbers = remember(Tema.condensedTypeface) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Tema.condensedTypeface
@@ -59,13 +64,13 @@ fun Speedometer(speedKmh: Float, modifier: Modifier) {
             val u = size.minDimension / 400f
             val c = Offset(size.width / 2f, size.height / 2f)
 
-            drawCircle(Color(0xFF0E0603), 198f * u, c)
-            drawCircle(Color(0xFF2A1408), 198f * u, c, style = Stroke(3f * u))
+            drawCircle(if (lightsOn) Color(0xFF0E0603) else Color(0xFF0A0A0A), 198f * u, c)
+            drawCircle(if (lightsOn) Color(0xFF2A1408) else Color(0xFF2A2A2A), 198f * u, c, style = Stroke(3f * u))
 
             // Franja naranja mate, abierta por abajo (de 125° a 55°, pasando por arriba).
             drawArc(
                 Brush.horizontalGradient(
-                    listOf(BandEdge, p.accent, BandEdge),
+                    if (lightsOn) listOf(BandEdge, p.accent, BandEdge) else listOf(BandEdgeDay, BandDay, BandEdgeDay),
                     startX = c.x - 192f * u, endX = c.x + 192f * u,
                 ),
                 125f, 290f, false,
