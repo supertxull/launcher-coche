@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 object CarLights {
     private const val MSG_LIGHTS = 0x204
     const val ACTION = "com.radiocoche.LIGHTS"
+    private const val MUSIC_PLAYING = "com.radiocoche.musica.PLAYING"
     private const val MSG_VOLUME = 0x203   // volumen general: arg1 = nivel (0–30), arg2 = máximo
     private const val MSG_NOW = 0x9F00      // lo que suena: arg1 = fuente (8 = Bluetooth), arg2 = 1 sonando / 0 en pausa, obj = título
     /** Fuente de sonido activa de la unidad: arg1 = 1 radio · 3 música de Android · 8 música Bluetooth… */
@@ -45,6 +46,10 @@ object CarLights {
     var btPlaying by mutableStateOf<Boolean?>(null)
         private set
 
+    /** Nuestra Música está sonando (avisa ella con "com.radiocoche.musica.PLAYING"). */
+    var musicPlaying by mutableStateOf(false)
+        private set
+
     /** Fuente de sonido activa según la unidad (1 radio, 3 música, 8 Bluetooth). null = aún no se sabe. */
     var source by mutableStateOf<Int?>(null)
         private set
@@ -59,7 +64,8 @@ object CarLights {
 
     private var started = false
     private val takeBt = Runnable {
-        if (btPlaying == true && source != 8) runCatching { write3?.invoke(tw, 0x9E11, 192, 8) }
+        // Si está sonando nuestra Música, el móvil no le quita la fuente (cambiar al móvil: botón Bluetooth).
+        if (btPlaying == true && source != 8 && !musicPlaying) runCatching { write3?.invoke(tw, 0x9E11, 192, 8) }
     }
     private var tw: Any? = null // se guarda para que no se libere
     private var write2: java.lang.reflect.Method? = null
@@ -162,12 +168,16 @@ object CarLights {
     private fun listenOthers(ctx: Context) {
         val r = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
+                if (i.action == MUSIC_PLAYING) {
+                    musicPlaying = i.getBooleanExtra("playing", false)
+                    return
+                }
                 if (i.hasExtra("on")) set(i.getBooleanExtra("on", false), fromMcu = false)
             }
         }
         runCatching {
-            if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(r, IntentFilter(ACTION), Context.RECEIVER_EXPORTED)
-            else ctx.registerReceiver(r, IntentFilter(ACTION))
+            if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(r, IntentFilter(ACTION).apply { addAction(MUSIC_PLAYING) }, Context.RECEIVER_EXPORTED)
+            else ctx.registerReceiver(r, IntentFilter(ACTION).apply { addAction(MUSIC_PLAYING) })
         }
     }
 

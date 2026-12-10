@@ -35,9 +35,9 @@ private val Ink = Color(0xFF160700)
 private val TickMinor = Color(0xFF1A0802)
 private val TickMajor = Color(0xFF120501)
 private val BandEdge = Color(0xFFB83A08)
-/** Disco con las luces apagadas: blanco al 90 % (gris muy tenue), algo más oscuro en los extremos. */
-private val BandDay = Color(0xFFE6E6E6)
-private val BandEdgeDay = Color(0xFFD4D4D4)
+/** Disco con las luces apagadas: blanco al 80 % (gris claro), algo más oscuro en los extremos. */
+private val BandDay = Color(0xFFCCCCCC)
+private val BandEdgeDay = Color(0xFFBABABA)
 
 /**
  * Velocímetro de la propuesta 1 (franja naranja): franja mate de 0 a 240 km/h,

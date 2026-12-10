@@ -114,6 +114,8 @@ class HomeState(private val ctx: Context) {
         speed.tick()
         music.tick()
         bt.tick()
+        // Si suena nuestra Música, el panel no se queda en Bluetooth por un "reproduciendo" del móvil.
+        if (CarLights.musicPlaying && source == Source.BT) select(Source.MUSICA)
         if (toast.isNotEmpty() && SystemClock.elapsedRealtime() > toastUntil) toast = ""
         if (RadarStore.message.isNotEmpty()) {
             showToast(RadarStore.message)

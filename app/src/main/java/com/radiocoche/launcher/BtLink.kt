@@ -82,7 +82,8 @@ class BtLink(private val ctx: Context) {
     fun tick() {
         val now = playing
         if (now && !wasPlaying) {
-            onStartedPlaying?.invoke()
+            // Si suena nuestra Música, el móvil "reproduciendo" no se oye: el panel se queda en Música.
+            if (!CarLights.musicPlaying) onStartedPlaying?.invoke()
             query()
         }
         wasPlaying = now
