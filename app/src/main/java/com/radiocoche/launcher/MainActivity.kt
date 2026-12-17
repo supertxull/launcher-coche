@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         Tema.loadFonts(applicationContext)
         CarLights.start(this) { DayNight.apply() }
         DayNight.apply()
+        StartGuard.start(applicationContext)
         home = HomeState(applicationContext)
         home.radio.start()
         RadarStore.load(applicationContext)
@@ -57,10 +58,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         DayNight.apply()
         home.onResume()
+        StartGuard.home(true)
     }
 
     override fun onPause() {
         home.onPause()
+        StartGuard.home(false)
         super.onPause()
     }
 

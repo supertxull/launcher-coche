@@ -195,6 +195,7 @@ class HomeState(private val ctx: Context) {
     /** Abre Música directamente en la pantalla de Bluetooth. */
     fun openBluetooth() {
         select(Source.BT)
+        StartGuard.userOpens()
         val i = ctx.packageManager.getLaunchIntentForPackage(Pkg.MUSICA)
         if (i != null) {
             runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("source", "BT")) }

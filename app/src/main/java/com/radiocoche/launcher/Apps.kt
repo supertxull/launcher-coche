@@ -30,6 +30,7 @@ object Apps {
 
     /** Abre la primera app instalada de la lista. Devuelve false si no hay ninguna. */
     fun open(ctx: Context, vararg packages: String): Boolean {
+        StartGuard.userOpens()
         for (p in packages) {
             val intent = ctx.packageManager.getLaunchIntentForPackage(p) ?: continue
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -39,6 +40,7 @@ object Apps {
     }
 
     fun open(ctx: Context, component: ComponentName) {
+        StartGuard.userOpens()
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
             .setComponent(component)
@@ -47,6 +49,7 @@ object Apps {
     }
 
     fun openAndroidSettings(ctx: Context) {
+        StartGuard.userOpens()
         runCatching { ctx.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 

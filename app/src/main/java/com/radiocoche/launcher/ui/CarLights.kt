@@ -28,13 +28,15 @@ object CarLights {
     const val ACTION = "com.radiocoche.LIGHTS"
     private const val MUSIC_PLAYING = "com.radiocoche.musica.PLAYING"
     private const val MSG_VOLUME = 0x203   // volumen general: arg1 = nivel (0–30), arg2 = máximo
+    /** Una app de fuente se pone delante: arg1 = 1 radio (también nuestra Radio); con 0x80 sumado, se va. */
+    private const val MSG_SCREEN = 0x9E00
     private const val MSG_NOW = 0x9F00      // lo que suena: arg1 = fuente (8 = Bluetooth), arg2 = 1 sonando / 0 en pausa, obj = título
     /**
      * Fuente de sonido activa de la unidad: arg1 = 1 radio · 8 música Bluetooth… Se pide con (0x301, 255).
      * (Hasta la 0.26 se usaba el 0x9E08, que en com.tw.bt es otra cosa: órdenes de llamada.)
      */
     private const val MSG_SOURCE_NOW = 0x301
-    private val LISTEN = intArrayOf(0x201, MSG_VOLUME, MSG_LIGHTS, MSG_SOURCE_NOW, MSG_NOW)
+    private val LISTEN = intArrayOf(0x201, MSG_VOLUME, MSG_LIGHTS, MSG_SOURCE_NOW, MSG_NOW, MSG_SCREEN)
     private val OTHERS = listOf("com.radiocoche.radio", "com.radiocoche.musica", "com.radiocoche.telefono")
 
     /** true = encendidas; false = apagadas; null = aún no se sabe. */
@@ -47,6 +49,9 @@ object CarLights {
 
     /** Aviso 0x9F00 del Bluetooth: sonando o en pausa, y el título si lo trae. */
     var onBt: ((playing: Boolean, title: String?) -> Unit)? = null
+
+    /** Una app de radio (la de fábrica o la nuestra) se ha puesto delante. */
+    var onRadioScreen: (() -> Unit)? = null
 
     /** La unidad ha cambiado de fuente de sonido. */
     var onSource: ((Int) -> Unit)? = null
@@ -111,6 +116,7 @@ object CarLights {
                 when (m.what) {
                     MSG_LIGHTS -> set(m.arg1 != 0, fromMcu = true)
                     MSG_VOLUME -> if (m.arg2 in 1..100 && m.arg1 in 0..m.arg2) volume = m.arg1
+                    MSG_SCREEN -> if (m.arg1 == 1) runCatching { onRadioScreen?.invoke() }
                     MSG_SOURCE_NOW -> {
                         val s = m.arg1 and 0x7F
                         if (s != source) {

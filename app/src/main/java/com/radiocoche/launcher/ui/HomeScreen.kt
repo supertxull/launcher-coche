@@ -244,7 +244,7 @@ private fun MusicPanel(h: HomeState) {
                 Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(p.accent))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(clock(m.positionMs), color = p.muted, fontSize = 17.sp, fontFamily = Tema.body)
+                Text(clock(m.positionMs, m.durationMs), color = p.muted, fontSize = 17.sp, fontFamily = Tema.body)
                 Text(clock(m.durationMs), color = p.muted, fontSize = 17.sp, fontFamily = Tema.body)
             }
         }
@@ -260,9 +260,11 @@ private fun MusicPanel(h: HomeState) {
     }
 }
 
-private fun clock(ms: Long): String {
+/** m:ss, o h:mm:ss si la canción ([total]) dura una hora o más. */
+private fun clock(ms: Long, total: Long = ms): String {
     val s = (ms / 1000).coerceAtLeast(0)
-    return "%d:%02d".format(s / 60, s % 60)
+    return if (maxOf(ms, total) >= 3_600_000) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+    else "%d:%02d".format(s / 60, s % 60)
 }
 
 // ------------------------------------------------------------------ panel de radio
@@ -425,7 +427,7 @@ private fun BtPanel(h: HomeState) {
                 Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(p.accent))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (b.durationMs > 0) clock(b.positionMs) else "", color = p.muted, fontSize = 17.sp, fontFamily = Tema.body)
+                Text(if (b.durationMs > 0) clock(b.positionMs, b.durationMs) else "", color = p.muted, fontSize = 17.sp, fontFamily = Tema.body)
                 Text(if (b.durationMs > 0) clock(b.durationMs) else "", color = p.muted, fontSize = 17.sp, fontFamily = Tema.body)
             }
         }
