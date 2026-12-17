@@ -34,7 +34,7 @@ class HomeState(private val ctx: Context) {
     val speed = Speed(ctx)
     val music = MusicLink(ctx)
     val radio = RadioLink(ctx)
-    val bt = BtLink(ctx)
+    val bt = BtLink
 
     /** Qué se ve en el panel derecho: lo último que se usó. */
     var source by mutableStateOf(
@@ -76,11 +76,18 @@ class HomeState(private val ctx: Context) {
     private val dateFormat = SimpleDateFormat("EEEE · dd-MM-yyyy", es)
 
     init {
-        music.onStartedPlaying = { select(Source.MUSICA) }
-        radio.onRadioFront = { select(Source.RADIO) }
-        bt.onStartedPlaying = {
-            select(Source.BT)
+        music.onStartedPlaying = {
+            select(Source.MUSICA)
+            bt.pauseForOther()
         }
+        // Se ha abierto la Radio: es lo que se oye. Lo demás se pausa; si no, seguiría "sonando" en silencio
+        // y el panel y el Bluetooth creerían que se oye.
+        radio.onRadioOpened = {
+            select(Source.RADIO)
+            music.pause()
+            bt.pauseForOther()
+        }
+        bt.onTakesOver = { select(Source.BT) }
         tick()
     }
 
@@ -97,7 +104,7 @@ class HomeState(private val ctx: Context) {
         speed.start()
         music.connect()
         radio.query()
-        bt.start()
+        bt.start(ctx)
         bt.query()
         tick()
     }
@@ -113,7 +120,8 @@ class HomeState(private val ctx: Context) {
         date = dateFormat.format(now)
         speed.tick()
         music.tick()
-        bt.tick()
+        // Música se cerró y se ha vuelto a abrir sin pasar por aquí: se conecta otra vez a su reproductor.
+        if (CarLights.musicPlaying && !music.connected) music.connect()
         // Si suena nuestra Música, el panel no se queda en Bluetooth por un "reproduciendo" del móvil.
         if (CarLights.musicPlaying && source == Source.BT) select(Source.MUSICA)
         if (toast.isNotEmpty() && SystemClock.elapsedRealtime() > toastUntil) toast = ""

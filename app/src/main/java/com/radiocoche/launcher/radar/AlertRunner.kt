@@ -192,10 +192,18 @@ class AlertRunner(private val ctx: Context) {
     /** Música por Bluetooth (app de fábrica com.tw.bt): "com.tw.launcher.btmsg" msg 11 = silenciar, 12 = quitar. Solo en avisos. */
     private fun btSilence(on: Boolean) {
         if (on == btMuted) return
+        // Solo si es el móvil lo que se oye: con otra cosa sonando, estas órdenes despertaban el Bluetooth.
+        if (on && !btAudible()) return
         btMuted = on
         runCatching {
             ctx.sendBroadcast(Intent("com.tw.launcher.btmsg").setPackage("com.tw.bt").putExtra("msg", if (on) 11 else 12))
         }
+    }
+
+    private fun btAudible(): Boolean {
+        val panel = ctx.getSharedPreferences("launcher", Context.MODE_PRIVATE).getString("source", "") == "BT"
+        if (CarLights.musicPlaying || com.radiocoche.launcher.BtLink.projection) return false
+        return CarLights.source == 8 || panel
     }
 
     /** Se guarda lo que hay que devolver, por si el servicio muere a mitad (se recupera al arrancar). */
@@ -241,6 +249,9 @@ class AlertRunner(private val ctx: Context) {
             if (radioMuted) return
             val last = ctx.getSharedPreferences("launcher", Context.MODE_PRIVATE).getString("source", "")
             if (last != "RADIO") return
+            // Con Android Auto o el Bluetooth sonando, devolver el sonido de la radio la pondría encima.
+            val src = CarLights.source
+            if (src == 8 || (com.radiocoche.launcher.BtLink.projection && src != null && src != 1)) return
             radioMuted = true
         } else {
             if (!radioMuted) return

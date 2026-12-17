@@ -44,8 +44,9 @@ class RadioLink(private val ctx: Context) {
     var presetNames by mutableStateOf(emptyList<String>())
         private set
 
-    /** Se llama cuando la Radio pasa a primer plano. */
-    var onRadioFront: (() -> Unit)? = null
+    /** Se llama cuando se abre la Radio (una vez, no con cada cambio de emisora o de texto RDS). */
+    var onRadioOpened: (() -> Unit)? = null
+    private var wasFront = false
 
     private val prefs = ctx.getSharedPreferences("radio", Context.MODE_PRIVATE)
     private var registered = false
@@ -68,7 +69,11 @@ class RadioLink(private val ctx: Context) {
                 .putString("bank", bank).putString("freq", freq).putString("unit", unit)
                 .putString("name", name).putFloat("pos", pos).putString("text", text).putString("pty", pty)
                 .apply()
-            if (i.getBooleanExtra("front", false)) onRadioFront?.invoke()
+            val front = i.getBooleanExtra("front", false)
+            // "opened" lo manda la Radio 0.26 al ponerse delante; con una anterior, cuenta el paso a primer plano.
+            val opened = if (i.hasExtra("opened")) i.getBooleanExtra("opened", false) else front && !wasFront
+            wasFront = front
+            if (opened) onRadioOpened?.invoke()
         }
     }
 
@@ -98,6 +103,7 @@ class RadioLink(private val ctx: Context) {
     /** Pregunta a la Radio su estado. Si no contesta, es que no está abierta. */
     fun query() {
         alive = false
+        wasFront = false // se llama con el launcher delante: la Radio ya no lo está
         send("query")
     }
 

@@ -14,6 +14,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.radiocoche.launcher.ui.CarLights
 import com.google.common.util.concurrent.ListenableFuture
 
 /** Lo que suena en la app Música y sus mandos (anterior, pausa, siguiente). */
@@ -48,7 +49,11 @@ class MusicLink(private val ctx: Context) {
     }
 
     private val controllerListener = object : MediaController.Listener {
-        override fun onDisconnected(controller: MediaController) = release()
+        override fun onDisconnected(controller: MediaController) {
+            // Música se ha cerrado (aunque no le diera tiempo a avisar).
+            release()
+            CarLights.musicPlaying = false
+        }
     }
 
     fun connect() {
@@ -93,6 +98,10 @@ class MusicLink(private val ctx: Context) {
         return true
     }
 
+    fun pause() {
+        controller?.let { if (it.isPlaying || it.playWhenReady) it.pause() }
+    }
+
     fun next(): Boolean {
         val c = controller ?: return false
         c.seekToNext()
@@ -119,6 +128,7 @@ class MusicLink(private val ctx: Context) {
         durationMs = if (d == C.TIME_UNSET || d < 0) 0 else d
         positionMs = c.currentPosition.coerceAtLeast(0)
         val now = c.isPlaying
+        CarLights.musicPlaying = now
         if (now && !playing) onStartedPlaying?.invoke()
         playing = now
     }
