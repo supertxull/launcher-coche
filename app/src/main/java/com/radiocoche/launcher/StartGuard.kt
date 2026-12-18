@@ -144,12 +144,30 @@ object StartGuard {
 
     private fun lastSource() = prefs.getString("source", "") ?: ""
 
-    private fun active() = wokeAt >= 0 && now() - wokeAt < WINDOW_MS && !userOpened && !BtLink.projection && tries < 3 && lastSource() == RADIO
+    /**
+     * Android Auto se conecta solo unos segundos después de encender: eso no cuenta.
+     * Solo se deja en paz si su pantalla está delante (hasta la 0.28 bastaba con que estuviera conectado,
+     * y por eso la radio de fábrica se quedaba a los 5 s).
+     */
+    private fun active() = wokeAt >= 0 && now() - wokeAt < WINDOW_MS && !userOpened && !BtLink.projectionOnScreen &&
+        tries < 5 && lastSource() == RADIO
+
+    private fun why() = when {
+        wokeAt < 0 || now() - wokeAt >= WINDOW_MS -> "fuera del primer minuto"
+        userOpened -> "ya has abierto otra app"
+        BtLink.projectionOnScreen -> "Android Auto está en pantalla"
+        tries >= 5 -> "ya se ha intentado 5 veces"
+        lastSource() != RADIO -> "la última fuente no era la radio (${lastSource()})"
+        else -> ""
+    }
 
     // ------------------------------------------------------------ la radio de fábrica
 
     private fun onRadioScreen() {
-        if (!active()) return
+        if (!active()) {
+            if (wokeAt >= 0) BtLog.add("se abre una radio; no se toca: ${why()}")
+            return
+        }
         main.removeCallbacks(confirm)
         main.postDelayed(confirm, 900) // da tiempo a que nuestra Radio diga que es ella
     }

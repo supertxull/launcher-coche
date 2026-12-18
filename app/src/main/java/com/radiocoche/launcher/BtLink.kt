@@ -60,6 +60,10 @@ object BtLink {
     /** Android Auto / CarPlay conectado (avisos de Tlink5): la música del móvil va por ahí, no por el Bluetooth. */
     var projection = false
         private set
+
+    /** La pantalla de Android Auto / CarPlay está delante (no basta con que el móvil esté conectado). */
+    var projectionOnScreen = false
+        private set
     private var audibleTicks = 0
     private var pausedAt = -60_000L
 
@@ -113,7 +117,14 @@ object BtLink {
                     BtLog.change("tlink", "Tlink5: $s ${i.getStringExtra("phoneMode") ?: ""}")
                     when (s) {
                         "CONNECTED", "MAIN_AUDIO_START" -> projection = true
-                        "DISCONNECT", "EXIT" -> projection = false
+                        "DISCONNECT", "EXIT" -> {
+                            projection = false
+                            projectionOnScreen = false
+                        }
+                    }
+                    when (s) {
+                        "ENTER", "MAIN_PAGE_SHOW" -> projectionOnScreen = true
+                        "MAIN_PAGE_HIDDEN", "DISCONNECT", "EXIT" -> projectionOnScreen = false
                     }
                 }
             }
